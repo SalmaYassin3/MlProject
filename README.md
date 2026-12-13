@@ -26,15 +26,6 @@ This project uses the **Student Performance Factors** dataset from Kaggle.
 - **Target variable:** `Exam_Score`
 - **Task:** Regression – predicting students' exam scores based on academic, personal, and environmental factors.
 
-To obtain the dataset:
-
-1. Visit the Kaggle dataset page linked above.
-2. Download the dataset.
-3. Place the CSV file inside the project's `data/` directory.
-4. Make sure the file path used in the notebooks matches the downloaded file's location.
-
-The dataset is referenced through its original Kaggle source rather than redistributed in this repository. Please check its license before including a copy in the repository.
-
 ## Technologies Used
 
 | Category | Technologies |
