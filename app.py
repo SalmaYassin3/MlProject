@@ -1,6 +1,5 @@
 import streamlit as st
-import pandas as pd
-import joblib
+import requests
 
 # --------------------------------------------------
 # PAGE CONFIGURATION
@@ -14,20 +13,10 @@ st.set_page_config(
 )
 
 # --------------------------------------------------
-# LOAD MODEL
+# FASTAPI CONFIGURATION
 # --------------------------------------------------
 
-@st.cache_resource
-def load_model():
-    return joblib.load("notebook/models/student_score_model.pkl")
-
-model = load_model()
-
-# Automatically detect the regressor name (handles both Pipeline and direct estimators)
-if hasattr(model, "steps"):
-    model_name = type(model.steps[-1][1]).__name__
-else:
-    model_name = type(model).__name__
+API_URL = "http://127.0.0.1:8000/predict"
 
 # --------------------------------------------------
 # EXAMPLE STUDENT PROFILES
@@ -669,8 +658,34 @@ with right_col:
             "Gender": gender
         }
 
-        input_df = pd.DataFrame([input_data])
-        prediction = float(model.predict(input_df)[0])
+        # Send the student's input to the FastAPI backend.
+        try:
+            response = requests.post(API_URL, json=input_data, timeout=10)
+            response.raise_for_status()
+            prediction = float(response.json()["predicted_exam_score"])
+
+        except requests.exceptions.ConnectionError:
+            st.error(
+                "Could not connect to the prediction API. "
+                "Make sure the FastAPI server is running."
+            )
+            st.stop()
+
+        except requests.exceptions.Timeout:
+            st.error("The prediction API took too long to respond. Please try again.")
+            st.stop()
+
+        except requests.exceptions.HTTPError:
+            st.error(
+                f"The prediction API returned an error "
+                f"({response.status_code}): {response.text}"
+            )
+            st.stop()
+
+        except (requests.exceptions.RequestException, KeyError, ValueError) as error:
+            st.error(f"Could not get a valid prediction from the API: {error}")
+            st.stop()
+
         clamped_score = max(0.0, min(100.0, prediction))
         delta = prediction - previous_scores
 
@@ -790,8 +805,9 @@ st.markdown(
     f"""
     <div class="footer-bar">
         <span>Student Analytics · Exam Score Predictor</span>
-        <span>Powered by {model_name} · Estimate based on past student data</span>
+        <span>Powered by FastAPI · Estimate based on past student data</span>
     </div>
     """,
     unsafe_allow_html=True
 )
+
